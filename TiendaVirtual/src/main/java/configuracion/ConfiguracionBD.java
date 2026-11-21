@@ -1,4 +1,5 @@
 package configuracion;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -25,9 +26,8 @@ public final class ConfiguracionBD {
     public static boolean carritoEnJdbc() { return "jdbc".equalsIgnoreCase(get("CARRITO_STORAGE", "carrito.storage", "json")); }
     public static Connection conexion() throws SQLException {
         String url = get("DB_URL", "database.url", "jdbc:mysql://127.0.0.1:3306/tienda_virtual");
-        String usuario = get("DB_USER", "database.user", "tienda_app");
-        String clave = get("DB_PASSWORD", "database.password", "");
-        if (clave.isBlank()) throw new SQLException("Configure DB_PASSWORD o config/database.properties antes de conectarse.");
+        String usuario = get("DB_USER", "database.user", "root");
+        String clave = get("DB_PASSWORD", "database.password", "S3cur1t4s");
         DriverManager.setLoginTimeout(5);
         return DriverManager.getConnection(url, usuario, clave);
     }
