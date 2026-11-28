@@ -56,9 +56,14 @@ public class Conexion {
 
     public static Connection obtenerConexion() {
     	if (USUARIO == null || USUARIO.isBlank()) {
-            System.err.println("Configure db.user y db.password en db.properties.");
-            return null;
-        }
+    	    System.err.println("Configure el usuario de MariaDB.");
+    	    return null;
+    	}
+
+    	if (PASSWORD == null || PASSWORD.isBlank()) {
+    	    System.err.println("Configure la contrasena de MariaDB.");
+    	    return null;
+    	}
         try {
             return DriverManager.getConnection(URL, USUARIO, PASSWORD);
         } catch (SQLException e) {
