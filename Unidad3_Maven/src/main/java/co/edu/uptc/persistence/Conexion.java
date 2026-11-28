@@ -76,20 +76,35 @@ public class Conexion {
     }
 
 
-public static void main(String[] args) {
+    public static void main(String[] args) {
 
-    try (Connection conn = obtenerConexion()) {
+        try (Connection conn = obtenerConexion()) {
 
-        if (conn != null) {
-            System.out.println("¡CONEXIÓN EXITOSA CON MARIADB!");
-        } else {
-            System.out.println("NO SE PUDO CONECTAR CON MARIADB.");
+            if (conn == null) {
+                System.err.println("NO SE PUDO CONECTAR CON MARIADB.");
+                return;
+            }
+
+            String sql = "SELECT DATABASE()";
+
+            try (PreparedStatement consulta = conn.prepareStatement(sql);
+                 ResultSet resultado = consulta.executeQuery()) {
+
+                if (resultado.next()) {
+                    System.out.println("==============================");
+                    System.out.println("CONEXION EXITOSA CON MARIADB");
+                    System.out.println("Base de datos: "
+                            + resultado.getString(1));
+                    System.out.println("Estado: CONECTADO");
+                    System.out.println("==============================");
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error durante la prueba de conexion.");
+            System.err.println("Estado SQL: " + e.getSQLState());
+            System.err.println("Codigo de error: " + e.getErrorCode());
         }
-
-    } catch (SQLException e) {
-        System.err.println("Error: " + e.getMessage());
     }
-
-}
 
 }
