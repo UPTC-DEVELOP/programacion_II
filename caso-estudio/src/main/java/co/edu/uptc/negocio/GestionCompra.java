@@ -8,6 +8,7 @@ import co.edu.uptc.interfaces.ICarritoRepository;
 import co.edu.uptc.interfaces.IClienteRepositorio;
 import co.edu.uptc.interfaces.ICompraRepository;
 import co.edu.uptc.interfaces.IGestionCompra;
+import co.edu.uptc.interfaces.IFacturaRepository;
 import co.edu.uptc.modelo.CarritoCompras;
 import co.edu.uptc.modelo.Cliente;
 import co.edu.uptc.modelo.ItemCarrito;
@@ -15,6 +16,7 @@ import co.edu.uptc.modelo.dto.CompraDtos.FacturaDto;
 import co.edu.uptc.modelo.dto.CompraDtos.ItemCompraDto;
 import co.edu.uptc.modelo.dto.CompraDtos.PagoDto;
 import co.edu.uptc.modelo.dto.CompraDtos.SolicitudCompraDto;
+import co.edu.uptc.modelo.Venta;
 /*
  * LOGICA DE NEGOCIO PARA GESTIONAR COMPRAS Y FACTURAS, IMPLEMENTA IGestionCompra
  * @author: Equipo de desarrollo grupo 7 UPTC
@@ -24,13 +26,22 @@ public class GestionCompra implements IGestionCompra {
     private final ICarritoRepository carritoRepository;
     private final IClienteRepositorio clienteRepository;
     private final ICompraRepository compraRepository;
+    private final IFacturaRepository facturaRepository;
 
     public GestionCompra(ICarritoRepository carritoRepository,
                          IClienteRepositorio clienteRepository,
                          ICompraRepository compraRepository) {
+        this(carritoRepository, clienteRepository, compraRepository, null);
+    }
+
+    public GestionCompra(ICarritoRepository carritoRepository,
+                         IClienteRepositorio clienteRepository,
+                         ICompraRepository compraRepository,
+                         IFacturaRepository facturaRepository) {
         this.carritoRepository = carritoRepository;
         this.clienteRepository = clienteRepository;
         this.compraRepository = compraRepository;
+        this.facturaRepository = facturaRepository;
     }
 
     @Override
@@ -96,5 +107,19 @@ public class GestionCompra implements IGestionCompra {
             throw new ReglaNegocioException("No se encontró la factura solicitada.");
         }
         return factura;
+    }
+
+    @Override
+    public List<Venta> listarCompras(Integer idCliente) throws ReglaNegocioException {
+        if (idCliente != null && idCliente <= 0) throw new ReglaNegocioException("El cliente no es válido.");
+        return compraRepository.listarCompras(idCliente);
+    }
+
+    @Override
+    public void eliminarCompra(int idVenta, Integer idCliente) throws ReglaNegocioException {
+        if (idVenta <= 0) throw new ReglaNegocioException("La compra no es válida.");
+        if (idCliente != null && idCliente <= 0) throw new ReglaNegocioException("El cliente no es válido.");
+        compraRepository.eliminarCompra(idVenta, idCliente);
+        if (facturaRepository != null) facturaRepository.eliminar(idVenta);
     }
 }
