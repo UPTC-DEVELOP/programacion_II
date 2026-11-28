@@ -64,12 +64,15 @@ public class Conexion {
     	    System.err.println("Configure la contrasena de MariaDB.");
     	    return null;
     	}
-        try {
-            return DriverManager.getConnection(URL, USUARIO, PASSWORD);
-        } catch (SQLException e) {
-            System.err.println("No fue posible conectar con MariaDB: " + e.getMessage());
-            return null;
-        }
+    	try {
+    	    return DriverManager.getConnection(URL, USUARIO, PASSWORD);
+
+    	} catch (SQLException e) {
+    	    System.err.println("No fue posible conectar con MariaDB.");
+    	    System.err.println("Estado SQL: " + e.getSQLState());
+    	    System.err.println("Codigo de error: " + e.getErrorCode());
+    	    return null;
+    	}
     }
 
 
