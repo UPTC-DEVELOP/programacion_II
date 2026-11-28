@@ -1,5 +1,15 @@
 [2026-11-12 12:40:53] [INFO] admin@libreria.com - Inicio de sesión
 [2026-11-12 16:21:05] [INFO] admin@libreria.com - Inicio de sesión
+<<<<<<< HEAD
+[2026-11-13 21:17:50] [INFO] admin@libreria.com - Inicio de sesión
+[2026-11-13 21:19:39] [INFO] admin - Libro registrado: 978-958-00-0007-7
+[2026-11-13 21:50:33] [INFO] admin@libreria.com - Inicio de sesión
+[2026-11-13 21:51:37] [INFO] admin - Libro actualizado: 978-958-00-0007-7
+[2026-11-13 21:53:17] [INFO] admin - Libro eliminado: 978-958-00-0007-7
+[2026-11-27 21:30:12] [INFO] admin@libreria.com - Inicio de sesión
+[2026-11-28 06:41:10] [INFO] cliente.prueba@correo.com - Cliente registrado
+[2026-11-28 06:41:33] [INFO] cliente.prueba@correo.com - Inicio de sesión
+=======
 [2026-11-21 10:33:05] [INFO] camilo@uptc.edu.co - Cliente registrado
 [2026-11-21 10:33:17] [INFO] camilo@uptc.edu.co - Inicio de sesión
 [2026-11-21 10:34:07] [INFO] camilo@uptc.edu.co - Cambio en carrito
@@ -21,6 +31,20 @@
 [2026-11-26 19:35:12] [INFO] safia@uptc.edu.co - Cliente registrado
 [2026-11-26 19:36:21] [INFO] vas@uptc.edu.co - Cliente registrado
 [2026-11-27 15:28:59] [INFO] camilo@gmail.com - Cliente registrado
+<<<<<<< HEAD
 [2026-11-27 17:40:12] [INFO] sebastian@uptc.edu.co - Cliente registrado
 [2026-11-27 17:41:06] [INFO] sebastian@uptc.edu.co - Inicio de sesión
 [2026-11-27 17:41:18] [INFO] sebastian@uptc.edu.co - Cambio en carrito
+=======
+>>>>>>> 52db778df1bb4857ca60a95ca851aa4e3ed6c6f7
+[2026-11-28 07:35:24] [INFO] edwin.cruz03@uptc.edu.co - Inicio de sesión
+[2026-11-28 07:45:46] [INFO] edwin.cruz03@uptc.edu.co - Inicio de sesión
+[2026-11-28 08:23:48] [INFO] isavilla17@gmail.com - Cliente registrado
+[2026-11-28 08:24:28] [INFO] isavilla17@gmail.com - Inicio de sesión
+[2026-11-28 08:24:53] [INFO] isavilla17@gmail.com - Cambio en carrito
+[2026-11-28 08:25:03] [INFO] isavilla17@gmail.com - Cambio en carrito
+[2026-11-28 08:28:33] [INFO] isavilla17@gmail.com - Pedido #4 registrado por 91035.0
+[2026-11-28 08:40:50] [INFO] isavilla17@gmail.com - Inicio de sesión
+[2026-11-28 08:40:54] [INFO] isavilla17@gmail.com - Cambio en carrito
+[2026-11-28 08:41:06] [INFO] isavilla17@gmail.com - Pedido #5 registrado por 57834.0
+>>>>>>> 8501636f5f6b96e3fea6d5932f1bb3e844ddef50
