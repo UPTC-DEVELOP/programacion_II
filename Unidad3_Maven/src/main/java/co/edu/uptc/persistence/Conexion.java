@@ -23,16 +23,19 @@ public class Conexion {
 
     private static Properties cargarConfiguracion() {
         Properties propiedades = new Properties();
+
         try (InputStream entrada = Conexion.class.getClassLoader()
                 .getResourceAsStream("db.properties")) {
+
             if (entrada != null) {
                 propiedades.load(entrada);
-            } else {
-                System.err.println("No se encontró db.properties en src/main/resources.");
             }
+
         } catch (IOException e) {
-            System.err.println("No se pudo leer db.properties: " + e.getMessage());
+            System.err.println("No se pudo leer la configuracion de MariaDB: "
+                    + e.getMessage());
         }
+
         return propiedades;
     }
 
