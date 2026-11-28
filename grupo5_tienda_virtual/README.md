@@ -86,35 +86,6 @@ El recibo muestra subtotal, IVA, descuento Premium y total.
 Un libro con ventas asociadas no se puede eliminar.
 
 
-## Estado de la refactorización
-
-Detalle y reparto en `docs/PLAN_REFACTORIZACION_GRUPO5.md`.
-
-| Punto | Estado |
-|-------|--------|
-| `ProjectConfig` y `Main` sin la bandera `usarBD` | Hecho |
-| Repositorios plano, JSON y BD de Clientes, Libros y Compras | Hecho |
-| `ResultadoCompra` | Hecho y usado por `ControladorCompras` |
-| Lógica de finalizar compra en `ControladorCompras` | Hecho |
-| `Eventos` base y eventos de Compras, Historial y Recibo | Hecho |
-| Eventos de Login, Registro, Clientes, Libros y Mi Cuenta | Pendiente (Cristhian) |
-| Registro de cliente delegado al servicio | Hecho (`registrarCliente`) |
-| Recibo de compra (RF20) | Hecho (`VentanaRecibo`) |
-| Registro de operaciones en TXT | Hecho (`RegistroOperacionesTXT` + `ControladorOperaciones`) |
-| Catálogo y búsqueda separados para cliente | Pendiente (Cristhian) |
-| Matriz 3x3 y acta de pruebas | Hecho: 9/9 y prueba de una línea |
-
-## Persistencia avanzada (JSON)
-
-Los datos ya no viven en memoria: se guardan y se leen desde archivos JSON
-(librería Gson importada con Maven):
-
-- `datos/clientes.json` — clientes (incluye el tipo Regular/Premium).
-- `datos/libros.json` — inventario de libros.
-
-La carpeta `datos/` se crea automáticamente al ejecutar y está ignorada por Git;
-borrárla reinicia los datos de demostración.
-
 ## Requisitos
 
 - Java 21.
@@ -134,22 +105,57 @@ tres libros de demostración.
 
 ## Pruebas
 
-Pruebas automáticas:
+Pruebas automáticas (JUnit 5):
 
 ```bash
 mvn test
 ```
 
-- `src/test/java/persistencia/FlujosPersistenciaTest.java`
-- 13 pruebas: límite de Clientes, compra persistente, fallo de guardado, libro con ventas, carrito JSON, validaciones, stock, descuento Premium, login e inventario.
+Son 16 pruebas:
 
-Pruebas manuales documentadas en `docs/`:
+| Clase | Pruebas | Contenido |
+|---|---:|---|
+| `FlujosPersistenciaTest` | 7 | compra persistente, fallo de guardado, libro con ventas, carrito JSON, validaciones, stock y descuento |
+| `ReglasNegocioTest` | 6 | stock insuficiente, descuento Premium, compra inválida, duplicados, eliminación e inventario |
+| `CrudCompletoTest` | 3 | CRUD completo de Clientes, Libros y Compras |
 
-- `PRUEBAS_CLIENTES.md`
-- `PRUEBAS_COMPRAS.md`
-- `CHECKLIST_PRUEBAS.md` (matriz 3x3 de persistencia)
-- `ACTA_PRUEBAS.md` (resultados)
+También se pueden ejecutar una por una:
 
+```bash
+mvn -Dtest=FlujosPersistenciaTest#carritoSePersisteEnJson test
+```
+
+## Base de datos
+
+- Esquema: `sql/schema.sql` (tablas `clientes`, `libros`, `compras`, `detalle_compra`).
+- Datos de demostración: `sql/seed.sql` (idempotente).
+
+```bash
+sqlite3 datos/tienda.db < sql/schema.sql
+sqlite3 datos/tienda.db < sql/seed.sql
+```
+
+## Evidencias
+
+- Índice: `docs/evidencias/README.md`
+- Capturas del recorrido: `docs/evidencias/app/`
+- Capturas por operación CRUD: `docs/evidencias/crud/`
+- Logs de pruebas: `docs/evidencias/pruebas/`
+
+## Clonar y ejecutar
+
+```bash
+git clone -b feature/grupo5 https://github.com/UPTC-DEVELOP/programacion_II.git
+cd programacion_II/grupo5_tienda_virtual
+mvn clean test
+mvn compile
+```
+
+Para abrir la aplicación, ejecutar `src/main/java/view/Main.java` desde Eclipse
+o desde la línea de comandos con las dependencias de Maven en el classpath.
+
+Si la carpeta `datos/` está vacía, `Main` crea el cliente `juan@uptc.edu.co`
+(contraseña `1234`) y tres libros de demostración.
 
 ## Estructura
 
