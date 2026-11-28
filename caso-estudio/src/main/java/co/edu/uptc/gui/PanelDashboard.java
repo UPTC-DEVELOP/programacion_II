@@ -57,6 +57,7 @@ public class PanelDashboard extends JPanel {
     public static final String CMD_GESTIONAR_LIBROS = "GESTION_LIBROS";
     // botón para la gestión de carritos del admin
     public static final String CMD_GESTIONAR_CARRITOS = "VISTA_CARRITOS";
+    public static final String CMD_GESTIONAR_COMPRAS = "VISTA_COMPRAS";
     public static final String CMD_REPORTES = "VISTA_REPORTES";
     public static final String CMD_REGISTRAR_LIBRO = "NUEVO_LIBRO";
     public static final String CMD_SALIR = "CERRAR_SESION";
@@ -65,6 +66,7 @@ public class PanelDashboard extends JPanel {
     private static final String CARD_DASHBOARD = "CARD_DASHBOARD";
     // tarjeta para la vista de gestión de carritos
     private static final String CARD_CARTOS = "CARD_CARTOS";
+    private static final String CARD_COMPRAS = "CARD_COMPRAS";
     private static final String CARD_REPORTES = "CARD_REPORTES";
 
     // --- Layout y panel de contenido ---
@@ -79,6 +81,7 @@ public class PanelDashboard extends JPanel {
 
     // --- Componente de la vista GESTIÓN DE CARRITOS (se inyecta como tarjeta) ---
     private final PanelGestionCarritos panelGestionCarritos;
+    private final PanelGestionCompras panelGestionCompras;
 
     // --- Componente de la vista REPORTES (se inyecta como tarjeta) ---
     private final PanelReportes panelReportes;
@@ -89,6 +92,7 @@ public class PanelDashboard extends JPanel {
      */
     public PanelDashboard(ActionListener manejadorEventos) {
         this.panelGestionCarritos = new PanelGestionCarritos(manejadorEventos);
+        this.panelGestionCompras = new PanelGestionCompras(manejadorEventos);
         this.panelReportes = new PanelReportes(manejadorEventos);
         construirSidebar(manejadorEventos);
         // NOTA: construirSidebar y construirContenido añaden sus regiones
@@ -123,6 +127,8 @@ public class PanelDashboard extends JPanel {
         sidebar.add(botonSidebar("Gestionar Libros", CMD_GESTIONAR_LIBROS, manejadorEventos));
         sidebar.add(Box.createVerticalStrut(12));
         sidebar.add(botonSidebar("Gestionar Carritos", CMD_GESTIONAR_CARRITOS, manejadorEventos));
+        sidebar.add(Box.createVerticalStrut(12));
+        sidebar.add(botonSidebar("Gestionar Compras", CMD_GESTIONAR_COMPRAS, manejadorEventos));
         sidebar.add(Box.createVerticalStrut(12));
         sidebar.add(botonSidebar("Reportes", CMD_REPORTES, manejadorEventos));
         sidebar.add(Box.createVerticalStrut(12));
@@ -171,6 +177,7 @@ public class PanelDashboard extends JPanel {
 
         // Vista 2: Gestión de carritos 
         contenidoCentral.add(panelGestionCarritos, CARD_CARTOS);
+        contenidoCentral.add(panelGestionCompras, CARD_COMPRAS);
 
         // Vista 3: Reportes (panel dedicado)
         contenidoCentral.add(panelReportes, CARD_REPORTES);
@@ -324,6 +331,10 @@ public class PanelDashboard extends JPanel {
         return panelGestionCarritos;
     }
 
+    public PanelGestionCompras getPanelGestionCompras() {
+        return panelGestionCompras;
+    }
+
     /** Devuelve el nombre de la tarjeta del dashboard (para mostrarla por defecto). */
     public String getCardDashboard() {
         return CARD_DASHBOARD;
@@ -332,6 +343,10 @@ public class PanelDashboard extends JPanel {
     /**Devuelve el nombre de la tarjeta de gestión de carritos. */
     public String getCardCarritos() {
         return CARD_CARTOS;
+    }
+
+    public String getCardCompras() {
+        return CARD_COMPRAS;
     }
 
     /** Devuelve el nombre de la tarjeta de reportes. */
