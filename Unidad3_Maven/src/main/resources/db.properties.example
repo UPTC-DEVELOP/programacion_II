@@ -1,0 +1,6 @@
+# Configuracion de la base de datos MariaDB
+# No almacenar credenciales reales en este archivo.
+
+db.url=jdbc:mariadb://localhost:3306/tienda_virtual_libros
+db.user=TU_USUARIO
+db.password=TU_CONTRASENA
