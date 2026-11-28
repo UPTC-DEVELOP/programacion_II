@@ -9,22 +9,22 @@ import javax.swing.JOptionPane;
 
 import co.edu.uptc.excepciones.ReglaNegocioException;
 import co.edu.uptc.modelo.dto.ClienteDto;
+import co.edu.uptc.modelo.dto.CompraDtos.FacturaDto;
+import co.edu.uptc.modelo.dto.CompraDtos.PagoDto;
 import co.edu.uptc.modelo.dto.CredencialDto;
 import co.edu.uptc.modelo.dto.FiltroLibroDto;
 import co.edu.uptc.modelo.dto.IngresoClienteDto;
 import co.edu.uptc.modelo.dto.ItemCarritoDto;
-import co.edu.uptc.modelo.dto.CompraDtos.FacturaDto;
-import co.edu.uptc.modelo.dto.CompraDtos.PagoDto;
 import co.edu.uptc.modelo.dto.LibroDto;
 import co.edu.uptc.modelo.enums.Rol;
 import co.edu.uptc.modelo.mapper.ClienteMapper;
-import co.edu.uptc.persistencia.SesionRecordadaRepository;
 import co.edu.uptc.negocio.GestionCliente;
 import co.edu.uptc.negocio.GestionCompra;
 import co.edu.uptc.negocio.GestionDashboard;
 import co.edu.uptc.negocio.GestionLibro;
 import co.edu.uptc.negocio.GestionReporte;
 import co.edu.uptc.negocio.GestionSeguridad;
+import co.edu.uptc.persistencia.SesionRecordadaRepository;
 
 /**
  * Clase centralizada para manejar todos los eventos de la aplicación
@@ -98,6 +98,9 @@ public class Evento implements ActionListener {
     /*modificacion:Brayan Panqueva*/
     private final GestionCompra gestionCompra;
     private final Consumer<FacturaDto> guardarFactura;
+    private final co.edu.uptc.interfaces.IFacturaRepository facturaRepository;
+    private PanelGestionCompras panelComprasCliente;
+    private PanelFacturasJson panelFacturasCliente;
 
     /**
      * CONSTRUCTOR CON INYECCIÓN DE DEPENDENCIAS (SOLID / DIP).
@@ -111,6 +114,18 @@ public class Evento implements ActionListener {
                   GestionReporte gestionReporte,
                   GestionCompra gestionCompra,
                   Consumer<FacturaDto> guardarFactura) {
+        this(ventanaPrincipal, gestionSeguridad, gestionCliente, gestionLibro, gestionDashboard,
+                carritoService, gestionReporte, gestionCompra, guardarFactura, null);
+    }
+
+    public Evento(VentanaPrincipal ventanaPrincipal, GestionSeguridad gestionSeguridad,
+                  GestionCliente gestionCliente, GestionLibro gestionLibro,
+                  GestionDashboard gestionDashboard,
+                  co.edu.uptc.interfaces.ICarritoService carritoService,
+                  GestionReporte gestionReporte,
+                  GestionCompra gestionCompra,
+                  Consumer<FacturaDto> guardarFactura,
+                  co.edu.uptc.interfaces.IFacturaRepository facturaRepository) {
         this.ventanaPrincipal = ventanaPrincipal;
         this.gestionSeguridad = gestionSeguridad;
         this.gestionCliente = gestionCliente;
@@ -120,6 +135,7 @@ public class Evento implements ActionListener {
         this.gestionReporte = gestionReporte;
         this.gestionCompra = gestionCompra;
         this.guardarFactura = guardarFactura;
+        this.facturaRepository = facturaRepository;
     }
 
     /**
@@ -204,6 +220,12 @@ public class Evento implements ActionListener {
             case CMD_ACTUALIZAR_TOTALES:
                 refrescarCarritoCliente();
                 break;
+            case PanelCliente.CMD_MIS_FACTURAS:
+                mostrarFacturasCliente();
+                break;
+            case PanelCliente.CMD_MIS_COMPRAS:
+                mostrarComprasCliente();
+                break;
             /*modificacion:Brayan Panqueva*/
             case PanelCarrito.CMD_FINALIZAR_COMPRA:
                 manejarFinalizarCompra();
@@ -215,6 +237,24 @@ public class Evento implements ActionListener {
                 break;
             case CMD_ADMIN_ACTUALIZAR_CARRITOS:
                 refrescarGestionCarritos();
+                break;
+            case PanelGestionCompras.CMD_ELIMINAR:
+                manejarEliminarCompra();
+                break;
+            case PanelGestionCompras.CMD_ELIMINAR_CLIENTE:
+                manejarEliminarCompraCliente();
+                break;
+            case PanelGestionCompras.CMD_ACTUALIZAR:
+                refrescarComprasAdmin();
+                break;
+            case PanelGestionCompras.CMD_ACTUALIZAR_CLIENTE:
+                mostrarComprasCliente();
+                break;
+            case PanelFacturasJson.CMD_ELIMINAR_FACTURA:
+                manejarEliminarFacturaJson();
+                break;
+            case PanelFacturasJson.CMD_ACTUALIZAR_FACTURAS:
+                mostrarFacturasCliente();
                 break;
             case PanelGestionCarritos.CMD_SELECCIONAR_CARRITO:
                 cargarDetalleCarritoAdmin();
@@ -250,6 +290,11 @@ public class Evento implements ActionListener {
                 refrescarGestionCarritos();
                 ventanaPrincipal.getPanelDashboard().mostrarVista(
                         ventanaPrincipal.getPanelDashboard().getCardCarritos());
+                break;
+            case PanelDashboard.CMD_GESTIONAR_COMPRAS:
+                refrescarComprasAdmin();
+                ventanaPrincipal.getPanelDashboard().mostrarVista(
+                        ventanaPrincipal.getPanelDashboard().getCardCompras());
                 break;
             case CMD_VISTA_REPORTES:
                 refrescarReportes();
@@ -287,6 +332,8 @@ public class Evento implements ActionListener {
         boolean esAdmin = usuario.getRol() == Rol.ADMIN;
 
         if (esAdmin) {
+            panelComprasCliente = null;
+            panelFacturasCliente = null;
             refrescarTablaClientes(null);
             refrescarTablaLibros(null);
             refrescarDashboard();
@@ -295,16 +342,105 @@ public class Evento implements ActionListener {
             ventanaPrincipal.getPanelCliente().setCliente(usuario);
             refrescarCatalogoCliente();
             refrescarCarritoCliente(); // carga el carrito del cliente recién logueado
+            mostrarFacturasCliente();
+            mostrarComprasCliente();
             ventanaPrincipal.cambiarPanel(VentanaPrincipal.PANEL_CLIENTE);
         }
     }
 
     private void manejarLogout() {
         gestionSeguridad.cerrarSesion();
+        panelComprasCliente = null;
+        panelFacturasCliente = null;
         ventanaPrincipal.getPanelCliente().setCliente(null);
         ventanaPrincipal.getPanelCliente().getPanelCarrito().limpiar(); 
         ventanaPrincipal.getPanelLogin().limpiar();
         ventanaPrincipal.mostrarPanelLogin();
+    }
+
+    private void refrescarComprasAdmin() {
+        try {
+            ventanaPrincipal.getPanelDashboard().getPanelGestionCompras()
+                    .mostrarCompras(gestionCompra.listarCompras(null));
+        } catch (Exception e) { mostrarError("No se pudieron consultar las compras: " + e.getMessage()); }
+    }
+
+    /** Lee exclusivamente los recibos almacenados en facturas.json. */
+    private void mostrarFacturasCliente() {
+        ClienteDto cliente = ventanaPrincipal.getPanelCliente().getCliente();
+        if (cliente == null) { mostrarAdvertencia("No hay un cliente autenticado."); return; }
+        if (facturaRepository == null) { mostrarError("No está disponible la lectura de factura."); return; }
+        try {
+            ventanaPrincipal.getPanelCliente().getPanelFacturasJson().mostrarFacturas(
+                    facturaRepository.listarPorCorreo(cliente.getCorreoElectronico()));
+        } catch (Exception ex) {
+            mostrarError("No se pudieron leer las facturas: " + ex.getMessage());
+        }
+    }
+
+    /** Consulta exclusivamente las compras operativas registradas en PostgreSQL. */
+    private void mostrarComprasCliente() {
+        ClienteDto cliente = ventanaPrincipal.getPanelCliente().getCliente();
+        if (cliente == null) { mostrarAdvertencia("No hay un cliente autenticado."); return; }
+        try {
+            ventanaPrincipal.getPanelCliente().getPanelCompras()
+                    .mostrarCompras(gestionCompra.listarCompras(cliente.getIdCliente()));
+        } catch (ReglaNegocioException ex) { mostrarError(ex.getMessage()); }
+    }
+
+    private void manejarEliminarCompra() {
+        PanelGestionCompras panel = ventanaPrincipal.getPanelDashboard().getPanelGestionCompras();
+        int idVenta = panel.getIdSeleccionado();
+        if (idVenta <= 0) { mostrarAdvertencia("Seleccione una compra."); return; }
+        int opcion = JOptionPane.showConfirmDialog(ventanaPrincipal,
+                "¿Desea eliminar la compra " + idVenta + "?", "Confirmar eliminación",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (opcion != JOptionPane.YES_OPTION) return;
+        try {
+            gestionCompra.eliminarCompra(idVenta, null);
+            refrescarComprasAdmin();
+            mostrarInformacion("Compra eliminada Exitosamente.");
+        } catch (ReglaNegocioException ex) { mostrarError(ex.getMessage()); }
+        catch (Exception ex) { mostrarError("No se pudo eliminar la compra: " + ex.getMessage()); }
+    }
+
+    /** Elimina la factura local y la compra protegida por la propiedad del cliente. */
+    private void manejarEliminarFacturaJson() {
+        ClienteDto cliente = ventanaPrincipal.getPanelCliente().getCliente();
+        if (cliente == null) return;
+        PanelFacturasJson panel = ventanaPrincipal.getPanelCliente().getPanelFacturasJson();
+        int idVenta = panel.getIdSeleccionado();
+        if (idVenta <= 0) { mostrarAdvertencia("Seleccione una factura."); return; }
+        int opcion = JOptionPane.showConfirmDialog(ventanaPrincipal,
+                "¿Desea eliminar la factura " + idVenta + "?", "Confirmar eliminación",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (opcion != JOptionPane.YES_OPTION) return;
+        try {
+            gestionCompra.eliminarCompra(idVenta, cliente.getIdCliente());
+            panel.mostrarFacturas(
+                    facturaRepository.listarPorCorreo(cliente.getCorreoElectronico()));
+            mostrarInformacion("Factura eliminada con exito.");
+        } catch (ReglaNegocioException ex) { mostrarError(ex.getMessage()); }
+        catch (Exception ex) { mostrarError("No se pudo eliminar la factura: " + ex.getMessage()); }
+    }
+
+    /** Elimina una compra desde la pestaña del cliente validando su propiedad. */
+    private void manejarEliminarCompraCliente() {
+        ClienteDto cliente = ventanaPrincipal.getPanelCliente().getCliente();
+        if (cliente == null) return;
+        PanelGestionCompras panel = ventanaPrincipal.getPanelCliente().getPanelCompras();
+        int idVenta = panel.getIdSeleccionado();
+        if (idVenta <= 0) { mostrarAdvertencia("Seleccione una compra."); return; }
+        int opcion = JOptionPane.showConfirmDialog(ventanaPrincipal,
+                "¿Desea eliminar la compra " + idVenta + "?", "Confirmar eliminación",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (opcion != JOptionPane.YES_OPTION) return;
+        try {
+            gestionCompra.eliminarCompra(idVenta, cliente.getIdCliente());
+            panel.mostrarCompras(gestionCompra.listarCompras(cliente.getIdCliente()));
+            mostrarInformacion("Compra eliminada con Exito.");
+        } catch (ReglaNegocioException ex) { mostrarError(ex.getMessage()); }
+        catch (Exception ex) { mostrarError("No se pudo eliminar la compra: " + ex.getMessage()); }
     }
 
     // =========================== CRUD CLIENTES ===========================

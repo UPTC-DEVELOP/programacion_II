@@ -40,6 +40,8 @@ public class PanelCliente extends JPanel {
     public static final String CMD_EDITAR_PERFIL = "EDITAR_MI_PERFIL";
     public static final String CMD_ELIMINAR_CUENTA = "ELIMINAR_MI_CUENTA";
     public static final String CMD_CERRAR_SESION = "CERRAR_SESION";
+    public static final String CMD_MIS_FACTURAS = "MIS_FACTURAS";
+    public static final String CMD_MIS_COMPRAS = "MIS_COMPRAS";
     public static final String CMD_BUSCAR_CATALOGO = "BUSCAR_CATALOGO";
     // comandos del carrito (RF10 y navegación al carrito)
     public static final String CMD_AGREGAR_CARRITO = "CARRITO_AGREGAR";
@@ -64,6 +66,9 @@ public class PanelCliente extends JPanel {
 
     //panel del carrito inyectado como pestaña (composición)
     private final PanelCarrito panelCarrito;
+    // Estas pestañas presentan fuentes independientes sin abrir diálogos externos.
+    private final PanelFacturasJson panelFacturasJson;
+    private final PanelGestionCompras panelCompras;
 
     private List<LibroDto> librosMostrados = new ArrayList<>();
     private ClienteDto clienteActual;
@@ -74,6 +79,8 @@ public class PanelCliente extends JPanel {
         this.manejadorEventos = manejadorEventos;
         //se crea el panel del carrito UNA sola vez y se inyecta como pestaña.
         this.panelCarrito = new PanelCarrito(manejadorEventos);
+        this.panelFacturasJson = new PanelFacturasJson(manejadorEventos);
+        this.panelCompras = new PanelGestionCompras(manejadorEventos, true);
         inicializarComponentes();
         configurarLayout();
         registrarEventos();
@@ -190,6 +197,10 @@ public class PanelCliente extends JPanel {
 
         pestanias.addTab("Catálogo de libros", panelCatalogo);
         pestanias.addTab("Mi carrito", panelCarrito); // pestaña nueva
+        // Las facturas se leen desde el archivo JSON persistido por el checkout.
+        pestanias.addTab("Mis facturas", panelFacturasJson);
+        // Las compras se leen desde PostgreSQL y muestran el registro operativo.
+        pestanias.addTab("Mis compras", panelCompras);
         pestanias.addTab("Mis datos", scrollDatos);
         add(pestanias, BorderLayout.CENTER);
 
@@ -208,6 +219,16 @@ public class PanelCliente extends JPanel {
         }
     }
 
+    /** Selecciona la pestaña de facturas persistidas en JSON. */
+    public void mostrarPestaniaFacturas() {
+        if (pestanias != null) pestanias.setSelectedIndex(2);
+    }
+
+    /** Selecciona la pestaña de compras consultadas en PostgreSQL. */
+    public void mostrarPestaniaCompras() {
+        if (pestanias != null) pestanias.setSelectedIndex(3);
+    }
+
     /** Devuelve la cantidad capturada en el spinner del catálogo (RF10). */
     public int getCantidadSolicitada() {
         return (Integer) spinnerCantidad.getValue();
@@ -216,6 +237,16 @@ public class PanelCliente extends JPanel {
     /** Devuelve el panel del carrito para que Evento lo refresque. */
     public PanelCarrito getPanelCarrito() {
         return panelCarrito;
+    }
+
+    /** Devuelve la pestaña que presenta las facturas guardadas en JSON. */
+    public PanelFacturasJson getPanelFacturasJson() {
+        return panelFacturasJson;
+    }
+
+    /** Devuelve la pestaña que presenta las compras consultadas en PostgreSQL. */
+    public PanelGestionCompras getPanelCompras() {
+        return panelCompras;
     }
 
     private JButton boton(String texto, String comando) {
