@@ -1,0 +1,63 @@
+@startuml ClasesClientesNegocio
+title Diagrama de clases - Clientes (negocio)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 40
+skinparam ranksep 40
+
+package "model" {
+  abstract class Cliente {
+    - nombreCompleto : String
+    - correo : String
+    - direccion : String
+    - telefono : String
+    - contrasena : String
+    - compras : List<Compra>
+    + calcularDescuento() : double
+    + equals(otro) : boolean
+    + hashCode() : int
+  }
+  class ClienteRegular {
+    + calcularDescuento() : double
+  }
+  class ClientePremium {
+    {static} + DESCUENTO : double = 0.10
+    + calcularDescuento() : double
+  }
+}
+
+package "service" {
+  interface IServicioClientes {
+    + registrar(cliente) : boolean
+    + registrarCliente(tipo, nombre, correo,\ndireccion, telefono, contrasena) : boolean
+    + listar() : List<Cliente>
+    + listarUltimos(limite) : List<Cliente>
+    + buscar(correo) : Cliente
+    + actualizarDatos(correo, nombre, direccion, telefono) : boolean
+    + eliminar(correo) : boolean
+    + iniciarSesion(correo, contrasena) : Cliente
+    + cantidad() : int
+  }
+}
+
+package "controller" {
+  class ControladorCliente {
+    - CORREO_VALIDO : Pattern
+    - repositorio : IRepositorio<Cliente>
+    - operaciones : ControladorOperaciones
+    + registrar(cliente) : boolean
+    + registrarCliente(...) : boolean
+    + actualizarDatos(...) : boolean
+    + eliminar(correo) : boolean
+    - correoValido(correo) : boolean
+    - contrasenaValida(contrasena) : boolean
+  }
+  class ControladorOperaciones
+}
+
+Cliente <|-- ClienteRegular
+Cliente <|-- ClientePremium
+IServicioClientes <|.. ControladorCliente
+ControladorCliente --> ControladorOperaciones : registra operacion
+ControladorCliente ..> Cliente : valida y crea
+@enduml

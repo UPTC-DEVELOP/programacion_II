@@ -1,0 +1,43 @@
+@startuml ClasesClientesPersistencia
+title Diagrama de clases - Clientes (persistencia)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 40
+skinparam ranksep 40
+
+package "persistencia" {
+  interface "IRepositorioConsulta<T>" as IConsulta {
+    + listar() : List<T>
+    + listarUltimos(limite) : List<T>
+    + listarPagina(inicio, cantidad) : List<T>
+    + contar() : int
+    + buscar(criterio) : List<T>
+  }
+  interface "IRepositorio<T>" as IRepo {
+    + insertar(elemento) : void
+    + actualizar(elemento) : void
+    + eliminarPersistente(elemento) : boolean
+  }
+  class RepositorioClientesArchivoPlano
+  class RepositorioClientesJson
+  class RepositorioClientesBD
+}
+
+package "config" {
+  class ProjectConfig {
+    {static} + clientes() : IRepositorio<Cliente>
+    {static} + clientesArchivoPlano() : IRepositorio<Cliente>
+    {static} + clientesJson() : IRepositorio<Cliente>
+    {static} + clientesBD() : IRepositorio<Cliente>
+  }
+}
+
+IConsulta <|-- IRepo
+IRepo <|.. RepositorioClientesArchivoPlano
+IRepo <|.. RepositorioClientesJson
+IRepo <|.. RepositorioClientesBD
+
+ProjectConfig ..> RepositorioClientesArchivoPlano : crea
+ProjectConfig ..> RepositorioClientesJson : crea
+ProjectConfig ..> RepositorioClientesBD : crea
+@enduml
