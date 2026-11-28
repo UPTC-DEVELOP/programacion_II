@@ -128,6 +128,41 @@ public class VentaJdbcRepository implements IVentaRepository, ICompraRepository 
     }
 
     @Override
+    public List<Venta> listarCompras(Integer idCliente) {
+        String sql = CONSULTA_VENTAS;
+        if (idCliente != null) sql = sql.replace("GROUP BY b.id_venta, c.nombre_completo", "WHERE b.id_cliente=? GROUP BY b.id_venta, c.nombre_completo");
+        try (Connection c = ConexionDB.obtenerConexion(); PreparedStatement p = c.prepareStatement(sql)) {
+            if (idCliente != null) p.setInt(1, idCliente);
+            try (ResultSet r = p.executeQuery()) { return leerVentas(r); }
+        } catch (SQLException e) { throw error(e, "listar compras"); }
+    }
+
+    @Override
+    public void eliminarCompra(int idVenta, Integer idCliente) {
+        if (idVenta <= 0) throw new PersistenciaException("El identificador de la venta no es válido.");
+        Connection c = null;
+        try {
+            c = ConexionDB.obtenerConexion(); c.setAutoCommit(false);
+            String condicion = idCliente == null ? "id_venta=?" : "id_venta=? AND id_cliente=?";
+            try (PreparedStatement p = c.prepareStatement("SELECT 1 FROM buys WHERE " + condicion)) {
+                p.setInt(1, idVenta); if (idCliente != null) p.setInt(2, idCliente);
+                try (ResultSet r = p.executeQuery()) { if (!r.next()) throw new PersistenciaException("La compra no existe o no pertenece al cliente."); }
+            }
+            try (PreparedStatement p = c.prepareStatement("DELETE FROM sale_detais WHERE id_venta=?")) { p.setInt(1, idVenta); p.executeUpdate(); }
+            try (PreparedStatement p = c.prepareStatement("DELETE FROM buys WHERE " + condicion)) {
+                p.setInt(1, idVenta); if (idCliente != null) p.setInt(2, idCliente);
+                if (p.executeUpdate() != 1) throw new SQLException("No se eliminó la cabecera de compra.");
+            }
+            c.commit();
+        } catch (PersistenciaException e) {
+            if (c != null) try { c.rollback(); } catch (SQLException ignored) { } throw e;
+        } catch (SQLException e) {
+            if (c != null) try { c.rollback(); } catch (SQLException ignored) { }
+            throw error(e, "eliminar la compra; la transacción fue revertida");
+        } finally { ConexionDB.cerrarConexion(c); }
+    }
+
+    @Override
     public FacturaDto consultarFactura(int idVenta) {
         try (Connection c = ConexionDB.obtenerConexion(); PreparedStatement p = c.prepareStatement(CONSULTA_FACTURA)) {
             p.setInt(1, idVenta);
@@ -195,6 +230,20 @@ public class VentaJdbcRepository implements IVentaRepository, ICompraRepository 
         }
     }
 
+    private List<Venta> leerVentas(ResultSet r) throws SQLException {
+        List<Venta> out = new ArrayList<>();
+        while (r.next()) {
+            Array array = r.getArray("isbns");
+            List<String> isbns = new ArrayList<>();
+            if (array != null) for (Object isbn : (Object[]) array.getArray()) isbns.add(String.valueOf(isbn));
+            Timestamp fecha = r.getTimestamp("fecha_compra");
+            out.add(new Venta(r.getInt("id_venta"), r.getInt("id_cliente"), r.getString("nombre_completo"),
+                    fecha == null ? null : fecha.toLocalDateTime().toLocalDate(), isbns,
+                    r.getDouble("total_pagar"), EstadoVenta.COMPLETADA));
+        }
+        return out;
+    }
+
     private int entero(String sql, String operacion) {
         try (Connection c = ConexionDB.obtenerConexion(); PreparedStatement p = c.prepareStatement(sql); ResultSet r = p.executeQuery()) {
             r.next(); 
@@ -205,6 +254,6 @@ public class VentaJdbcRepository implements IVentaRepository, ICompraRepository 
     }
     
     private PersistenciaException error(SQLException e, String operacion) {
-        return new PersistenciaException("No se pudo " + operacion + " en PostgreSQL: " + e.getMessage(), e);
+        return new PersistenciaException("No se pudo " + operacion + "  " + e.getMessage(), e);
     }
 }

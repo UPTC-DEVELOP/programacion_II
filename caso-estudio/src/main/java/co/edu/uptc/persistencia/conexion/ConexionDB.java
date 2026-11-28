@@ -5,7 +5,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Locale;
-import java.util.Locale;
 import java.util.Properties;
 /*
  * 
@@ -13,6 +12,7 @@ import java.util.Properties;
  * GESTIONA CONEXION CON postgreSQL, CARGA CREDENCIALES DESDE db.properties, Y ESTABLECE VARIABLES DE SESIÓN PARA RLS.
  * @author: Equipo de desarrollo grupo 7 
  * */
+
 public final class ConexionDB {
     private static final Properties props = new Properties();
     private static final ThreadLocal<String> USUARIO_SESION = new ThreadLocal<>();
@@ -35,7 +35,10 @@ public final class ConexionDB {
         // Constructor privado para prevenir instanciación.
     }
 
-    /*modificacion:Brayan Panqueva*/
+    /*
+     * modificacion:Brayan Panqueva
+     * 
+     * */
     public static Connection obtenerConexion() throws SQLException {
         String url = props.getProperty("db.url");
         String user = props.getProperty("db.user");
@@ -70,7 +73,7 @@ public final class ConexionDB {
             pstmt.execute();
         }
     }
-
+   
     public static void cerrarConexion(Connection conexion) {
         if (conexion != null) {
             try { conexion.close(); } catch (SQLException ignored) { }
