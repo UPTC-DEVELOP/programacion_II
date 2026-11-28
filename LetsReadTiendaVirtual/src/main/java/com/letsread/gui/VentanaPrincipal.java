@@ -367,8 +367,19 @@ public class VentanaPrincipal extends JFrame {
         login.setVisible(true);
 
         if (login.isAutenticado()) {
-            VentanaAdmin adminWindow = new VentanaAdmin(service, this::actualizarTablaLibros);
-            adminWindow.setVisible(true);
+            String[] opciones = {"Catálogo de libros", "Clientes"};
+            int eleccion = JOptionPane.showOptionDialog(this,
+                    "¿Qué desea administrar?", "Panel de Administrador",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                    null, opciones, opciones[0]);
+
+            if (eleccion == 0) {
+                VentanaAdmin adminWindow = new VentanaAdmin(service, this::actualizarTablaLibros);
+                adminWindow.setVisible(true);
+            } else if (eleccion == 1) {
+                VentanaAdminClientes clientesWindow = new VentanaAdminClientes(clienteService);
+                clientesWindow.setVisible(true);
+            }
         }
     }
 }
