@@ -18,7 +18,7 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
-/** Ventana del administrador para consultar y actualizar clientes. */
+/** Ventana del administrador para consultar, actualizar y eliminar clientes. */
 public class VentanaAdminClientes extends JFrame {
     private static final long serialVersionUID = 1L;
 
@@ -44,7 +44,7 @@ public class VentanaAdminClientes extends JFrame {
         // 1. PANEL SUPERIOR: formulario de edición
         JPanel panelFormulario = new JPanel(new GridLayout(3, 4, 8, 8));
         panelFormulario.setBorder(BorderFactory.createTitledBorder(
-                "Datos del Cliente (seleccione una fila para editar)"));
+                "Datos del Cliente (seleccione una fila para editar o eliminar)"));
 
         txtCorreo = new JTextField();
         txtCorreo.setEditable(false); // el correo identifica al cliente y no se modifica
@@ -87,14 +87,17 @@ public class VentanaAdminClientes extends JFrame {
         // 3. PANEL INFERIOR: botones
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         JButton btnActualizar = new JButton("Actualizar Seleccionado");
+        JButton btnEliminar = new JButton("Eliminar Seleccionado");
         JButton btnLimpiar = new JButton("Limpiar Campos");
         JButton btnCerrar = new JButton("Cerrar");
 
         btnActualizar.addActionListener(e -> actualizarClienteSeleccionado());
+        btnEliminar.addActionListener(e -> eliminarClienteSeleccionado());
         btnLimpiar.addActionListener(e -> limpiarCampos());
         btnCerrar.addActionListener(e -> dispose());
 
         panelBotones.add(btnActualizar);
+        panelBotones.add(btnEliminar);
         panelBotones.add(btnLimpiar);
         panelBotones.add(btnCerrar);
 
@@ -129,6 +132,7 @@ public class VentanaAdminClientes extends JFrame {
         });
     }
 
+    // ---------- U: Actualizar ----------
     private void actualizarClienteSeleccionado() {
         if (correoSeleccionado == null) {
             JOptionPane.showMessageDialog(this, "Seleccione primero un cliente de la tabla para actualizarlo.");
@@ -147,6 +151,33 @@ public class VentanaAdminClientes extends JFrame {
             JOptionPane.showMessageDialog(this, "Información del cliente actualizada correctamente.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al actualizar", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // ---------- D: Eliminar ----------
+    private void eliminarClienteSeleccionado() {
+        int fila = tablaClientes.getSelectedRow();
+        if (fila == -1) {
+            JOptionPane.showMessageDialog(this, "Seleccione un cliente de la tabla para eliminar.");
+            return;
+        }
+
+        String correo = (String) modeloTabla.getValueAt(fila, 0);
+        String nombre = (String) modeloTabla.getValueAt(fila, 2);
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "¿Está seguro de eliminar al cliente \"" + nombre + "\" (" + correo + ")?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            try {
+                clienteService.eliminar(correo);
+                listarClientes();
+                limpiarCampos();
+                JOptionPane.showMessageDialog(this, "Cliente eliminado correctamente.");
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al eliminar", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
