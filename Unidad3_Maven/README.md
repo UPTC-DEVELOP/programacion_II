@@ -72,3 +72,40 @@ Total a pagar: $107.100
 | Administrador   | `admin@libreria.com` | `Admin123`  |
 | Cliente Regular | `ana@correo.com`     | `Ana12345`  |
 | Cliente Premium | `carlos@correo.com`  | `Carlos123` |
+
+
+## Seguridad de la base de datos
+
+Para mejorar la seguridad del sistema, se utiliza un usuario
+exclusivo de MariaDB con permisos limitados, evitando el uso
+del usuario administrador root desde la aplicacion.
+
+### Creacion del usuario
+
+```sql
+CREATE USER 'tienda_app'@'localhost'
+IDENTIFIED BY 'TU_CONTRASENA_SEGURA';
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON tienda_virtual_libros.*
+TO 'tienda_app'@'localhost';
+```
+
+### Variables de entorno
+
+La conexion JDBC utiliza las siguientes variables:
+
+- TIENDA_DB_URL
+- TIENDA_DB_USER
+- TIENDA_DB_PASSWORD
+
+Cada integrante debe configurar sus credenciales localmente
+en Eclipse mediante Run Configurations.
+
+### Medidas de seguridad
+
+- No publicar contrasenas reales en GitHub.
+- Utilizar un usuario con permisos limitados.
+- Mantener las configuraciones de ejecucion como Local file.
+- Evitar el uso de root desde la aplicacion.
+- No exponer el puerto de MariaDB a Internet.
