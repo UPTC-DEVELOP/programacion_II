@@ -6,6 +6,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 
 import co.edu.uptc.interfaces.ICarritoService;
+import co.edu.uptc.interfaces.IFacturaRepository;
 import co.edu.uptc.interfaces.IGestionResena;
 import co.edu.uptc.modelo.dto.ClienteDto;
 import co.edu.uptc.modelo.dto.CredencialDto;
@@ -60,22 +61,35 @@ public class VentanaPrincipal extends JFrame {
                             GestionCompra gestionCompra,
                             Consumer<FacturaDto> guardarFactura,
                             IGestionResena gestionResena) {
+        this(gestionSeguridad, gestionCliente, gestionLibro, gestionDashboard, carritoService,
+                gestionReporte, gestionCompra, guardarFactura, gestionResena, null);
+    }
+
+    public VentanaPrincipal(GestionSeguridad gestionSeguridad, GestionCliente gestionCliente,
+                            GestionLibro gestionLibro, GestionDashboard gestionDashboard,
+                            ICarritoService carritoService, GestionReporte gestionReporte,
+                            GestionCompra gestionCompra,
+                            Consumer<FacturaDto> guardarFactura,
+                            IGestionResena gestionResena,
+                            IFacturaRepository facturaRepository) {
         inicializarComponentes(gestionSeguridad, gestionCliente, gestionLibro, gestionDashboard,
-                carritoService, gestionReporte, gestionCompra, guardarFactura, gestionResena);
+                carritoService, gestionReporte, gestionCompra, guardarFactura, gestionResena,
+                facturaRepository);
         configurarVentana();
     }
 
     private void inicializarComponentes(GestionSeguridad seguridad, GestionCliente gc, GestionLibro gl,
                                         GestionDashboard gd, ICarritoService cs, GestionReporte gr,
                                         GestionCompra gcompra, Consumer<FacturaDto> guardarFactura,
-                                        IGestionResena gestionResena) {
+                                        IGestionResena gestionResena, IFacturaRepository facturaRepository) {
         cardLayout = new CardLayout();
         panelContenedor = new JPanel(cardLayout);
 
         // El controlador solo necesita la ventana: los paneles se crean después
         // y se leen a través de los getters en el momento de cada evento.
         /*modificacion:Brayan Panqueva*/
-        Evento evento = new Evento(this, seguridad, gc, gl, gd, cs, gr, gcompra, guardarFactura);
+        Evento evento = new Evento(this, seguridad, gc, gl, gd, cs, gr, gcompra, guardarFactura,
+                facturaRepository);
 
         panelLogin = new PanelLogin(evento);
         panelDashboard = new PanelDashboard(evento);
