@@ -12,35 +12,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Guarda los clientes en la tabla clientes de MariaDB usando JDBC.
- * Usa la misma ConexionJDBC que la sección de libros (no se modifica).
- */
+/** Guarda los clientes en la tabla "clientes" de MariaDB (ver sql/schema.sql). */
 public class ClienteBdRepositorio implements ClienteRepositorio {
 
-    private static final String SELECT =
-        "SELECT correo, tipo, nombre_completo, direccion, telefono, clave FROM clientes";
-
-    private static final String INSERT =
-        "INSERT INTO clientes (correo, tipo, nombre_completo, direccion, telefono, clave) "
-        + "VALUES (?, ?, ?, ?, ?, ?)";
-
-    private static final String UPDATE =
-        "UPDATE clientes SET tipo = ?, nombre_completo = ?, direccion = ?, telefono = ?, clave = ? "
-        + "WHERE correo = ?";
-
-    private static final String DELETE = "DELETE FROM clientes WHERE correo = ?";
-
     @Override
-    public void guardar(Cliente cliente) {
+    public void guardar(Cliente c) {
+        String sql = "INSERT INTO clientes (correo, tipo, nombre_completo, direccion, telefono, clave) "
+                   + "VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection con = ConexionJDBC.obtenerConexion();
-             PreparedStatement ps = con.prepareStatement(INSERT)) {
-            ps.setString(1, cliente.getCorreo());
-            ps.setString(2, cliente.getTipo());
-            ps.setString(3, cliente.getNombreCompleto());
-            ps.setString(4, cliente.getDireccion());
-            ps.setString(5, cliente.getTelefono());
-            ps.setString(6, cliente.getClave());
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, c.getCorreo());
+            ps.setString(2, c.getTipo());
+            ps.setString(3, c.getNombreCompleto());
+            ps.setString(4, c.getDireccion());
+            ps.setString(5, c.getTelefono());
+            ps.setString(6, c.getClave());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new IllegalStateException("Error al guardar el cliente: " + e.getMessage(), e);
@@ -49,8 +35,9 @@ public class ClienteBdRepositorio implements ClienteRepositorio {
 
     @Override
     public Optional<Cliente> buscarPorCorreo(String correo) {
+        String sql = "SELECT * FROM clientes WHERE correo = ?";
         try (Connection con = ConexionJDBC.obtenerConexion();
-             PreparedStatement ps = con.prepareStatement(SELECT + " WHERE correo = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, correo);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();
@@ -62,31 +49,33 @@ public class ClienteBdRepositorio implements ClienteRepositorio {
 
     @Override
     public List<Cliente> listar() {
-        List<Cliente> clientes = new ArrayList<>();
+        List<Cliente> lista = new ArrayList<>();
         try (Connection con = ConexionJDBC.obtenerConexion();
-             PreparedStatement ps = con.prepareStatement(SELECT);
+             PreparedStatement ps = con.prepareStatement("SELECT * FROM clientes ORDER BY nombre_completo");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                clientes.add(mapear(rs));
+                lista.add(mapear(rs));
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Error al listar clientes: " + e.getMessage(), e);
         }
-        return clientes;
+        return lista;
     }
 
     @Override
-    public void actualizar(Cliente cliente) {
+    public void actualizar(Cliente c) {
+        String sql = "UPDATE clientes SET tipo = ?, nombre_completo = ?, direccion = ?, telefono = ?, clave = ? "
+                   + "WHERE correo = ?";
         try (Connection con = ConexionJDBC.obtenerConexion();
-             PreparedStatement ps = con.prepareStatement(UPDATE)) {
-            ps.setString(1, cliente.getTipo());
-            ps.setString(2, cliente.getNombreCompleto());
-            ps.setString(3, cliente.getDireccion());
-            ps.setString(4, cliente.getTelefono());
-            ps.setString(5, cliente.getClave());
-            ps.setString(6, cliente.getCorreo());
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, c.getTipo());
+            ps.setString(2, c.getNombreCompleto());
+            ps.setString(3, c.getDireccion());
+            ps.setString(4, c.getTelefono());
+            ps.setString(5, c.getClave());
+            ps.setString(6, c.getCorreo());
             if (ps.executeUpdate() == 0) {
-                throw new IllegalArgumentException("No existe un cliente con el correo " + cliente.getCorreo());
+                throw new IllegalArgumentException("No existe un cliente con el correo " + c.getCorreo());
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Error al actualizar el cliente: " + e.getMessage(), e);
@@ -96,7 +85,7 @@ public class ClienteBdRepositorio implements ClienteRepositorio {
     @Override
     public boolean eliminar(String correo) {
         try (Connection con = ConexionJDBC.obtenerConexion();
-             PreparedStatement ps = con.prepareStatement(DELETE)) {
+             PreparedStatement ps = con.prepareStatement("DELETE FROM clientes WHERE correo = ?")) {
             ps.setString(1, correo);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -105,12 +94,8 @@ public class ClienteBdRepositorio implements ClienteRepositorio {
     }
 
     private Cliente mapear(ResultSet rs) throws SQLException {
-        return ClienteFactory.crear(
-            rs.getString("tipo"),
-            rs.getString("nombre_completo"),
-            rs.getString("correo"),
-            rs.getString("direccion"),
-            rs.getString("telefono"),
-            rs.getString("clave"));
+        return ClienteFactory.crear(rs.getString("tipo"), rs.getString("nombre_completo"),
+                rs.getString("correo"), rs.getString("direccion"),
+                rs.getString("telefono"), rs.getString("clave"));
     }
 }
