@@ -7,11 +7,9 @@ import co.edu.uptc.interfaces.ICarritoService;
 import co.edu.uptc.interfaces.IClienteRepositorio;
 import co.edu.uptc.interfaces.ILibroRepositorio;
 import co.edu.uptc.interfaces.IGestionResena;
-import co.edu.uptc.interfaces.IReviewRepository;
 import co.edu.uptc.interfaces.IVentaRepository;
 import co.edu.uptc.negocio.GestionResena;
 import co.edu.uptc.persistencia.ReviewJdbcRepository;
-import co.edu.uptc.persistencia.ReviewJsonRepository;
 import co.edu.uptc.negocio.CarritoServiceImpl;
 import co.edu.uptc.negocio.GestionCliente;
 import co.edu.uptc.negocio.GestionCompra;
@@ -60,7 +58,7 @@ import co.edu.uptc.persistencia.VentaJdbcRepository;
 public class AppLibros {
     public static void main(String[] args) {
         // 1. Capa de Persistencia (se inyecta en la capa de negocio)
-        /*modificacion:Brayan Panqueva*/
+
         // PostgreSQL es la implementación activa para clientes, libros y carrito.
         IClienteRepositorio repositorioCliente = new ClienteJdbcRepository();
         IClienteRepositorio repositorioClienteJson = new ClienteJsonRepository();
@@ -103,23 +101,18 @@ public class AppLibros {
         /*modificacion:Brayan Panqueva*/
         // Servicio de gestión de compras. Inyecta 3 abstracciones:
         GestionCompra gestionCompra = new GestionCompra(
-                repositorioCarrito, repositorioCliente, repositorioVentaJdbc);
+                repositorioCarrito, repositorioCliente, repositorioVentaJdbc, repositorioFacturaJson);
 
-        // Reseñas y calificaciones (RF19/RF20): persistencia DUAL. PostgreSQL (JDBC) es la
-        // fuente de verdad y el JSON (data/resenas.json) es el espejo, igual que en clientes.
-        // GestionResena solo conoce IReviewRepository (DIP/OCP).
-        IReviewRepository repositorioResena = new ReviewJdbcRepository();
-        IReviewRepository repositorioResenaJson = new ReviewJsonRepository(repositorioCliente);
+        // Reseñas y calificaciones (RF19/RF20): repositorio JDBC + servicio de negocio.
         IGestionResena gestionResena = new GestionResena(
-                repositorioResena, repositorioLibro, repositorioCliente, repositorioVenta,
-                repositorioResenaJson);
+                new ReviewJdbcRepository(), repositorioLibro, repositorioCliente);
 
         // 4. Capa de Presentación (GUI)
         java.awt.EventQueue.invokeLater(() -> {
             VentanaPrincipal ventana = new VentanaPrincipal(
                     gestionSeguridad, gestionCliente, gestionLibro, gestionDashboard,
                     carritoService, gestionReporte, gestionCompra, repositorioFacturaJson::guardar,
-                    gestionResena);
+                    gestionResena, repositorioFacturaJson);
             ventana.setVisible(true);
         });
     }
