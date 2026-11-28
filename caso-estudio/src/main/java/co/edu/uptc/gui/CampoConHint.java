@@ -1,7 +1,11 @@
 package co.edu.uptc.gui;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+
+import javax.swing.JTextField;
 
 /**
  * Campo de texto con placeholder (hint) personalizado.
@@ -10,7 +14,7 @@ public class CampoConHint extends JTextField {
 
     private static final long serialVersionUID = 1L;
 
-    private String hint;
+    private final String hint;
 
     public CampoConHint(String hint, int columns) {
         super(columns);
