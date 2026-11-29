@@ -25,9 +25,9 @@ import co.edu.uptc.persistence.LibroRepository;
 public class LibroMariaDbRepository implements LibroRepository {
 
     private static final String SELECT_COLUMNAS =
-            "SELECT isbn, titulo, autor, anio_publicacion, categoria, editorial, "
-                    + "numero_paginas, precio, stock, formato, porcentaje_descuento, impuesto_iva "
-                    + "FROM libro";
+            "SELECT isbn, titulo, anio_publicacion, categoria, editorial, "
+                    + "numero_paginas, precio_base, stock, formato, porcentaje_descuento, impuesto_iva "
+                    + "FROM libros";
 
     @Override
     public List<Libro> listar() {
@@ -38,7 +38,7 @@ public class LibroMariaDbRepository implements LibroRepository {
              PreparedStatement sentencia = conexion.prepareStatement(sql);
              ResultSet resultado = sentencia.executeQuery()) {
             while (resultado.next()) {
-                libros.add(mapearLibro(resultado));
+                libros.add(mapearLibro(conexion, resultado));
             }
             return libros;
         } catch (SQLException | RuntimeException e) {
@@ -55,7 +55,7 @@ public class LibroMariaDbRepository implements LibroRepository {
             sentencia.setString(1, isbn);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 if (resultado.next()) {
-                    return Optional.of(mapearLibro(resultado));
+                    return Optional.of(mapearLibro(conexion, resultado));
                 }
                 return Optional.empty();
             }
@@ -99,7 +99,7 @@ public class LibroMariaDbRepository implements LibroRepository {
 
     @Override
     public boolean existe(String isbn) {
-        String sql = "SELECT 1 FROM libro WHERE isbn = ? LIMIT 1";
+        String sql = "SELECT 1 FROM libros WHERE isbn = ? LIMIT 1";
 
         try (Connection conexion = obtenerConexion();
              PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -135,25 +135,33 @@ public class LibroMariaDbRepository implements LibroRepository {
         sentencia.setDouble(12, libro.getImpuestoIVA());
     }
 
-    private static Libro mapearLibro(ResultSet resultado) throws SQLException {
+    private static ArrayList<String> consultarAutores(Connection conexion, String isbn)
+            throws SQLException {
         ArrayList<String> autores = new ArrayList<>();
-        String autoresTexto = resultado.getString("autor");
-        if (autoresTexto != null && !autoresTexto.isBlank()) {
-            for (String autor : autoresTexto.split(";")) {
-                autores.add(autor.trim());
+        String sql = "SELECT nombre_autor FROM libro_autores WHERE isbn = ? ORDER BY posicion";
+        try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setString(1, isbn);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    autores.add(resultado.getString("nombre_autor"));
+                }
             }
         }
+        return autores;
+    }
 
+    private static Libro mapearLibro(Connection conexion, ResultSet resultado)
+            throws SQLException {
         return LibroFactory.crear(
                 convertirFormato(resultado.getString("formato")),
                 resultado.getString("isbn"),
                 resultado.getString("titulo"),
-                autores,
+                consultarAutores(conexion, resultado.getString("isbn")),
                 resultado.getInt("anio_publicacion"),
                 convertirCategoria(resultado.getString("categoria")),
                 resultado.getString("editorial"),
                 resultado.getInt("numero_paginas"),
-                resultado.getDouble("precio"),
+                resultado.getDouble("precio_base"),
                 resultado.getInt("stock"),
                 resultado.getDouble("porcentaje_descuento"),
                 resultado.getDouble("impuesto_iva"));
