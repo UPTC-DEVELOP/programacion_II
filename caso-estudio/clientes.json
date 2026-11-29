@@ -70,5 +70,21 @@
     "direccion": "Doc: 2222",
     "telefono": "2324",
     "tipoCliente": "Premium"
+  },
+  {
+    "idCliente": 10,
+    "nombreCompleto": "HELENA GGGG",
+    "correoElectronico": "WWWW",
+    "direccion": "Doc: 1111",
+    "telefono": "22121212",
+    "tipoCliente": "Regular"
+  },
+  {
+    "idCliente": 11,
+    "nombreCompleto": "ema",
+    "correoElectronico": "ddd@gmail.com",
+    "direccion": "eee",
+    "telefono": "1111111111",
+    "tipoCliente": "Regular"
   }
 ]

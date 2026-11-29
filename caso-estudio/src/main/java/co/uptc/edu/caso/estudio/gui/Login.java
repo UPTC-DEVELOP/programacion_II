@@ -1,186 +1,260 @@
 package co.uptc.edu.caso.estudio.gui;
 
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+
+import co.uptc.edu.caso.estudio.controller.ClienteController;
 import co.uptc.edu.caso.estudio.controller.CompraController;
 import co.uptc.edu.caso.estudio.controller.LibroController;
 import co.uptc.edu.caso.estudio.negocio.Cliente;
-import co.uptc.edu.caso.estudio.persistencia.ClienteDAO;
-import co.uptc.edu.caso.estudio.persistencia.GestorJson;
-
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public class Login extends JFrame {
 
     private JTextField txtNombre;
-    private JTextField txtApellido;
-    private JTextField txtDocumento;
     private JTextField txtCorreo;
+    private JTextField txtDireccion;
     private JTextField txtTelefono;
-    private JComboBox<String> cmbTipoUsuario;
 
-    private JButton btnRegistrar;
-    private JButton btnLimpiar;
-    private JButton btnSalir;
+    private JComboBox<String> cmbTipoCliente;
 
     private LibroController libroController;
     private CompraController compraController;
+    private ClienteController clienteController;
 
     public Login() {
-        setTitle("Registro de Usuarios");
-        setSize(550, 450);
+
+        setTitle("REGISTRO DE CLIENTE");
+
+        setSize(500, 400);
+
+        setDefaultCloseOperation(
+                JFrame.EXIT_ON_CLOSE
+        );
+
         setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        crearInterfaz();
-    }
-
-    public Login(LibroController libroController, CompraController compraController) {
-        this();
-        this.libroController = libroController;
-        this.compraController = compraController;
-    }
-
-    private void crearInterfaz() {
-        setLayout(new BorderLayout());
-
-        // TÍTULO
-        JLabel titulo = new JLabel(
-                "REGISTRO DE USUARIOS",
-                SwingConstants.CENTER
-        );
-        titulo.setFont(new Font("Arial", Font.BOLD, 24));
-        add(titulo, BorderLayout.NORTH);
-
-        // PANEL DEL FORMULARIO
-        JPanel panelFormulario = new JPanel();
-        panelFormulario.setLayout(new GridLayout(6, 2, 10, 10));
-        panelFormulario.setBorder(
-                BorderFactory.createEmptyBorder(20, 30, 20, 30)
+        setLayout(
+                new BorderLayout(
+                        10,
+                        10
+                )
         );
 
-        panelFormulario.add(new JLabel("Nombre:"));
+        // =========================
+        // FORMULARIO
+        // =========================
+
+        JPanel panel =
+                new JPanel(
+                        new GridLayout(
+                                5,
+                                2,
+                                10,
+                                10
+                        )
+                );
+
+        panel.setBorder(
+                BorderFactory.createEmptyBorder(
+                        20,
+                        20,
+                        20,
+                        20
+                )
+        );
+
+        panel.add(
+                new JLabel("Nombre completo:")
+        );
+
         txtNombre = new JTextField();
-        panelFormulario.add(txtNombre);
+        panel.add(txtNombre);
 
-        panelFormulario.add(new JLabel("Apellido:"));
-        txtApellido = new JTextField();
-        panelFormulario.add(txtApellido);
+        panel.add(
+                new JLabel("Correo:")
+        );
 
-        panelFormulario.add(new JLabel("Documento:"));
-        txtDocumento = new JTextField();
-        panelFormulario.add(txtDocumento);
-
-        panelFormulario.add(new JLabel("Correo:"));
         txtCorreo = new JTextField();
-        panelFormulario.add(txtCorreo);
+        panel.add(txtCorreo);
 
-        panelFormulario.add(new JLabel("Teléfono:"));
+        panel.add(
+                new JLabel("Dirección:")
+        );
+
+        txtDireccion = new JTextField();
+        panel.add(txtDireccion);
+
+        panel.add(
+                new JLabel("Teléfono:")
+        );
+
         txtTelefono = new JTextField();
-        panelFormulario.add(txtTelefono);
+        panel.add(txtTelefono);
 
-        panelFormulario.add(new JLabel("Tipo de usuario:"));
-        String[] tipos = {
-            "Regular",
-            "Premium",
-            "Corporativo"
-        };
-        cmbTipoUsuario = new JComboBox<>(tipos);
-        panelFormulario.add(cmbTipoUsuario);
+        panel.add(
+                new JLabel("Tipo de cliente:")
+        );
 
-        add(panelFormulario, BorderLayout.CENTER);
+        cmbTipoCliente =
+                new JComboBox<>(
+                        new String[]{
+                                "Regular",
+                                "Premium"
+                        }
+                );
 
+        panel.add(cmbTipoCliente);
+
+        add(
+                panel,
+                BorderLayout.CENTER
+        );
+
+        // =========================
         // BOTONES
-        JPanel panelBotones = new JPanel();
-        panelBotones.setLayout(new FlowLayout());
+        // =========================
 
-        btnRegistrar = new JButton("REGISTRAR");
-        btnLimpiar = new JButton("LIMPIAR");
-        btnSalir = new JButton("SALIR");
+        JPanel botones = new JPanel();
 
-        panelBotones.add(btnRegistrar);
-        panelBotones.add(btnLimpiar);
-        panelBotones.add(btnSalir);
+        JButton btnRegistrar =
+                new JButton("Registrar");
 
-        add(panelBotones, BorderLayout.SOUTH);
+        JButton btnLimpiar =
+                new JButton("Limpiar");
 
-        // EVENTOS
-        btnRegistrar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                String nombreCompleto = txtNombre.getText().trim() + " " + txtApellido.getText().trim();
-                String documento = txtDocumento.getText().trim();
-                String correo = txtCorreo.getText().trim();
-                String telefono = txtTelefono.getText().trim();
-                String tipoUsuario = (String) cmbTipoUsuario.getSelectedItem();
+        JButton btnSalir =
+                new JButton("Salir");
 
-                if (txtNombre.getText().trim().isEmpty() || correo.isEmpty()) {
-                    JOptionPane.showMessageDialog(Login.this, "Nombre y correo son obligatorios.", "Aviso", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
+        botones.add(btnRegistrar);
+        botones.add(btnLimpiar);
+        botones.add(btnSalir);
 
-                Cliente cliente = new Cliente(nombreCompleto, correo, "Doc: " + documento, telefono, tipoUsuario);
-                ClienteDAO clienteDAO = new ClienteDAO();
-                GestorJson gestorJson = new GestorJson();
+        add(
+                botones,
+                BorderLayout.SOUTH
+        );
 
-                if (clienteDAO.guardar(cliente)) {
-                    gestorJson.guardarClientes(clienteDAO.listarTodos());
-                    JOptionPane.showMessageDialog(Login.this,
-                            "Usuario guardado en MariaDB (ID: " + cliente.getIdCliente() + ") y en clientes.json",
-                            "Registro Exitoso", JOptionPane.INFORMATION_MESSAGE);
-                    dispose();
-                    new VentanaCompra(libroController, compraController, cliente).setVisible(true);
-                } else {
-                    JOptionPane.showMessageDialog(Login.this,
-                            "Error al guardar en la base de datos. Verifica que MariaDB esté activo.",
-                            "Error", JOptionPane.ERROR_MESSAGE);
-                }
-            }
-        });
+        // =========================
+        // REGISTRAR CLIENTE
+        // =========================
 
-        btnLimpiar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                limpiarFormulario();
-                JOptionPane.showMessageDialog(
-                        Login.this,
-                        "Invocación: limpiarFormulario()\n"
-                        + "Los campos han sido limpiados.",
-                        "Limpiar",
-                        JOptionPane.INFORMATION_MESSAGE
+        btnRegistrar.addActionListener(e -> {
+
+            try {
+
+                String nombre =
+                        txtNombre.getText().trim();
+
+                String correo =
+                        txtCorreo.getText().trim();
+
+                String direccion =
+                        txtDireccion.getText().trim();
+
+                String telefono =
+                        txtTelefono.getText().trim();
+
+                String tipo =
+                        cmbTipoCliente
+                                .getSelectedItem()
+                                .toString();
+
+                Cliente cliente =
+                        new Cliente(
+                                nombre,
+                                correo,
+                                direccion,
+                                telefono,
+                                tipo
+                        );
+
+                clienteController.registrar(
+                        cliente
                 );
-            }
-        });
 
-        btnSalir.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
                 JOptionPane.showMessageDialog(
-                        Login.this,
-                        "Invocación: salir()\n"
-                        + "Cerrando el módulo de registro.",
-                        "Salir",
-                        JOptionPane.INFORMATION_MESSAGE
+                        this,
+                        "Cliente registrado correctamente."
                 );
+
+                limpiar();
+
                 dispose();
+
+                VentanaCompra ventana =
+                        new VentanaCompra(
+                                libroController,
+                                compraController,
+                                cliente
+                        );
+
+                ventana.setVisible(true);
+
+            } catch (Exception ex) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        ex.getMessage(),
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
             }
         });
+
+        // =========================
+        // LIMPIAR
+        // =========================
+
+        btnLimpiar.addActionListener(
+                e -> limpiar()
+        );
+
+        // =========================
+        // SALIR
+        // =========================
+
+        btnSalir.addActionListener(
+                e -> System.exit(0)
+        );
     }
 
-    private void limpiarFormulario() {
+    private void limpiar() {
+
         txtNombre.setText("");
-        txtApellido.setText("");
-        txtDocumento.setText("");
         txtCorreo.setText("");
+        txtDireccion.setText("");
         txtTelefono.setText("");
-        cmbTipoUsuario.setSelectedIndex(0);
+
+        cmbTipoCliente.setSelectedIndex(0);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            Login ventana = new Login();
-            ventana.setVisible(true);
-        });
+    // =========================
+    // CONSTRUCTOR
+    // =========================
+
+    public Login(
+            LibroController libroController,
+            CompraController compraController,
+            ClienteController clienteController) {
+
+        this();
+
+        this.libroController =
+                libroController;
+
+        this.compraController =
+                compraController;
+
+        this.clienteController =
+                clienteController;
     }
 }
