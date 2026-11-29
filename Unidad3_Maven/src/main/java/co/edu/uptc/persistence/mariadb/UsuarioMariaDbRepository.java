@@ -1,3 +1,4 @@
+
 package co.edu.uptc.persistence.mariadb;
 
 import java.sql.Connection;
@@ -6,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import co.edu.uptc.exception.PersistenciaException;
@@ -19,30 +21,42 @@ import co.edu.uptc.persistence.Conexion;
 import co.edu.uptc.persistence.UsuarioRepository;
 
 /**
- * Repositorio JDBC para usuarios y clientes.
- *
- * La contraseña recibida debe ser ya un hash SHA-256 generado por
- * AutenticacionService; esta clase nunca almacena la contraseña en texto plano.
+ * Repositorio JDBC para clientes y administradores
+ * de la base de datos MariaDB.
  */
 public class UsuarioMariaDbRepository implements UsuarioRepository {
 
+    // Consulta unificada de clientes y administradores.
     private static final String SELECT_COLUMNAS =
             "SELECT nombre_completo, correo, contrasena_hash, rol, tipo_usuario, "
-                    + "direccion_envio, telefono "
-                    + "FROM usuario";
+            + "direccion_envio, telefono FROM ("
+            + "SELECT nombre_completo, correo_electronico AS correo, contrasena_hash, "
+            + "'ADMINISTRADOR' AS rol, 'ADMINISTRADOR' AS tipo_usuario, "
+            + "NULL AS direccion_envio, NULL AS telefono FROM administradores "
+            + "UNION ALL "
+            + "SELECT nombre_completo, correo_electronico AS correo, contrasena_hash, "
+            + "'CLIENTE' AS rol, tipo_cliente AS tipo_usuario, "
+            + "direccion_envio, telefono FROM clientes"
+            + ") AS usuarios";
 
     @Override
     public List<Usuario> listar() {
+
         List<Usuario> usuarios = new ArrayList<>();
-        String sql = SELECT_COLUMNAS + " ORDER BY nombre";
+
+        String sql = SELECT_COLUMNAS
+                + " ORDER BY nombre_completo, correo";
 
         try (Connection conexion = obtenerConexion();
              PreparedStatement sentencia = conexion.prepareStatement(sql);
              ResultSet resultado = sentencia.executeQuery()) {
+
             while (resultado.next()) {
                 usuarios.add(mapearUsuario(resultado));
             }
+
             return usuarios;
+
         } catch (SQLException | RuntimeException e) {
             throw error("No se pudo listar los usuarios", e);
         }
@@ -50,91 +64,201 @@ public class UsuarioMariaDbRepository implements UsuarioRepository {
 
     @Override
     public Optional<Usuario> buscarPorCorreo(String correo) {
-        String sql = SELECT_COLUMNAS + " WHERE LOWER(correo) = LOWER(?)";
+
+        String sql = SELECT_COLUMNAS + " WHERE correo = ?";
 
         try (Connection conexion = obtenerConexion();
              PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setString(1, correo.trim());
+
+            sentencia.setString(1, normalizarCorreo(correo));
+
             try (ResultSet resultado = sentencia.executeQuery()) {
-                if (resultado.next()) {
-                    return Optional.of(mapearUsuario(resultado));
+
+                if (!resultado.next()) {
+                    return Optional.empty();
                 }
-                return Optional.empty();
+
+                Usuario usuario = mapearUsuario(resultado);
+
+                // Evitar ambiguedad cuando un correo
+                // aparece en ambas tablas.
+                if (resultado.next()) {
+                    throw new SQLException(
+                            "Correo asociado a mas de una cuenta");
+                }
+
+                return Optional.of(usuario);
             }
+
         } catch (SQLException | RuntimeException e) {
-            throw error("No se pudo buscar el usuario " + correo, e);
+            throw error("No se pudo buscar el usuario", e);
         }
     }
 
     @Override
     public void guardar(Usuario usuario) {
-        String sql = "INSERT INTO usuario "
-                + "(nombre_completo, correo, contrasena_hash, rol, tipo_usuario, "
-                + "direccion_envio, telefono) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE nombre_completo = VALUES(nombre_completo), "
-                + "contrasena_hash = VALUES(contrasena_hash), "
-                + "rol = VALUES(rol), tipo_usuario = VALUES(tipo_usuario), "
-                + "direccion_envio = VALUES(direccion_envio), telefono = VALUES(telefono)";
 
-        try (Connection conexion = obtenerConexion();
-             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setString(1, usuario.getNombreCompleto());
-            sentencia.setString(2, usuario.getCorreo().trim().toLowerCase());
-            sentencia.setString(3, usuario.getContrasenaHash());
-            sentencia.setString(4, usuario.getRol().name());
-            sentencia.setString(5, tipoUsuario(usuario));
-            sentencia.setString(6, direccion(usuario));
-            sentencia.setString(7, telefono(usuario));
-            sentencia.executeUpdate();
+        try (Connection conexion = obtenerConexion()) {
+
+            if (usuario instanceof Administrador
+                    && usuario.getRol() == Rol.ADMINISTRADOR) {
+
+                guardarAdministrador(conexion, usuario);
+
+            } else if (usuario instanceof Cliente
+                    && usuario.getRol() == Rol.CLIENTE) {
+
+                guardarCliente(conexion, (Cliente) usuario);
+
+            } else {
+
+                throw new IllegalArgumentException(
+                        "Tipo o rol de usuario no valido");
+            }
+
         } catch (SQLException | RuntimeException e) {
-            throw error("No se pudo guardar el usuario " + usuario.getCorreo(), e);
+            throw error("No se pudo guardar el usuario", e);
         }
     }
 
-    private Connection obtenerConexion() throws SQLException {
-        Connection conexion = Conexion.obtenerConexion();
-        if (conexion == null) {
-            throw new SQLException("Conexion.obtenerConexion() devolvió null");
+    // Registrar o actualizar un administrador.
+    private static void guardarAdministrador(
+            Connection conexion, Usuario usuario)
+            throws SQLException {
+
+        String sql = "INSERT INTO administradores "
+                + "(correo_electronico, nombre_completo, contrasena_hash) "
+                + "VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE "
+                + "nombre_completo = VALUES(nombre_completo), "
+                + "contrasena_hash = VALUES(contrasena_hash)";
+
+        try (PreparedStatement sentencia =
+                conexion.prepareStatement(sql)) {
+
+            sentencia.setString(1,
+                    normalizarCorreo(usuario.getCorreo()));
+
+            sentencia.setString(2,
+                    usuario.getNombreCompleto());
+
+            sentencia.setString(3,
+                    usuario.getContrasenaHash());
+
+            sentencia.executeUpdate();
         }
+    }
+
+    // Registrar o actualizar un cliente.
+    private static void guardarCliente(
+            Connection conexion, Cliente cliente)
+            throws SQLException {
+
+        String sql = "INSERT INTO clientes "
+                + "(correo_electronico, nombre_completo, contrasena_hash, "
+                + "direccion_envio, telefono, tipo_cliente) "
+                + "VALUES (?, ?, ?, ?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE "
+                + "nombre_completo = VALUES(nombre_completo), "
+                + "contrasena_hash = VALUES(contrasena_hash), "
+                + "direccion_envio = VALUES(direccion_envio), "
+                + "telefono = VALUES(telefono), "
+                + "tipo_cliente = VALUES(tipo_cliente)";
+
+        try (PreparedStatement sentencia =
+                conexion.prepareStatement(sql)) {
+
+            sentencia.setString(1,
+                    normalizarCorreo(cliente.getCorreo()));
+
+            sentencia.setString(2,
+                    cliente.getNombreCompleto());
+
+            sentencia.setString(3,
+                    cliente.getContrasenaHash());
+
+            sentencia.setString(4,
+                    cliente.getDireccionEnvio());
+
+            sentencia.setString(5,
+                    cliente.getTelefono());
+
+            sentencia.setString(6,
+                    cliente instanceof ClientePremium
+                            ? "PREMIUM" : "REGULAR");
+
+            sentencia.executeUpdate();
+        }
+    }
+
+    // Obtener y verificar la conexion JDBC.
+    private Connection obtenerConexion() throws SQLException {
+
+        Connection conexion = Conexion.obtenerConexion();
+
+        if (conexion == null) {
+
+            throw new SQLException(
+                    "No hay conexion disponible con MariaDB");
+        }
+
         return conexion;
     }
 
-    private static Usuario mapearUsuario(ResultSet resultado) throws SQLException {
-        String nombre = resultado.getString("nombre_completo");
-        String correo = resultado.getString("correo");
-        String hash = resultado.getString("contrasena_hash");
-        Rol rol = Rol.valueOf(resultado.getString("rol"));
+    // Convertir los registros SQL en objetos Java.
+    private static Usuario mapearUsuario(ResultSet resultado)
+            throws SQLException {
+
+        String nombre =
+                resultado.getString("nombre_completo");
+
+        String correo =
+                resultado.getString("correo");
+
+        String hash =
+                resultado.getString("contrasena_hash");
+
+        Rol rol =
+                Rol.valueOf(resultado.getString("rol"));
 
         if (rol == Rol.ADMINISTRADOR) {
+
             return new Administrador(nombre, correo, hash);
         }
 
-        String tipo = resultado.getString("tipo_usuario");
-        String direccion = resultado.getString("direccion_envio");
-        String telefono = resultado.getString("telefono");
+        String tipo =
+                resultado.getString("tipo_usuario");
+
+        String direccion =
+                resultado.getString("direccion_envio");
+
+        String telefono =
+                resultado.getString("telefono");
+
         if ("PREMIUM".equalsIgnoreCase(tipo)) {
-            return new ClientePremium(nombre, correo, hash, direccion, telefono);
+
+            return new ClientePremium(
+                    nombre, correo, hash, direccion, telefono);
         }
-        return new ClienteRegular(nombre, correo, hash, direccion, telefono);
-    }
 
-    private static String tipoUsuario(Usuario usuario) {
-        if (usuario.getRol() == Rol.ADMINISTRADOR) {
-            return "ADMINISTRADOR";
+        if ("REGULAR".equalsIgnoreCase(tipo)) {
+
+            return new ClienteRegular(
+                    nombre, correo, hash, direccion, telefono);
         }
-        return usuario instanceof ClientePremium ? "PREMIUM" : "REGULAR";
+
+        throw new SQLException("Tipo de cliente no reconocido");
     }
 
-    private static String direccion(Usuario usuario) {
-        return usuario instanceof Cliente ? ((Cliente) usuario).getDireccionEnvio() : null;
+    // Normalizar el correo antes de consultar o guardar.
+    private static String normalizarCorreo(String correo) {
+
+        return correo.trim().toLowerCase(Locale.ROOT);
     }
 
-    private static String telefono(Usuario usuario) {
-        return usuario instanceof Cliente ? ((Cliente) usuario).getTelefono() : null;
-    }
+    // Controlar las excepciones de persistencia.
+    private static PersistenciaException error(
+            String mensaje, Exception causa) {
 
-    private static PersistenciaException error(String mensaje, Exception causa) {
         return new PersistenciaException(mensaje, causa);
     }
 }
